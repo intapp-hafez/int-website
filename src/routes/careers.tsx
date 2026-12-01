@@ -185,8 +185,8 @@ function CareersPage() {
         </div>
 
         {!loading && jobs.length > 0 && (
-          <div className="mb-5 space-y-3">
-            <div className="relative">
+          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
               <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <Input
                 type="search"
@@ -202,16 +202,22 @@ function CareersPage() {
                 </button>
               )}
             </div>
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" aria-label={ar ? "تصفية حسب القسم" : "Filter by department"}>
-              <button type="button" onClick={() => setDepartment("all")} aria-pressed={department === "all"} className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-medium ${department === "all" ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:border-accent/40 hover:text-foreground"}`}>
-                {ar ? "كل الأقسام" : "All departments"}
-              </button>
-              {departments.map((item) => (
-                <button key={item.value} type="button" onClick={() => setDepartment(item.value)} aria-pressed={department === item.value} className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-medium ${department === item.value ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:border-accent/40 hover:text-foreground"}`}>
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <Select value={department} onValueChange={setDepartment}>
+              <SelectTrigger
+                aria-label={ar ? "تصفية حسب القسم" : "Filter by department"}
+                className="h-12 w-full rounded-xl bg-card text-sm shadow-sm sm:w-64"
+              >
+                <SelectValue placeholder={ar ? "كل الأقسام" : "All departments"} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{ar ? "كل الأقسام" : "All departments"}</SelectItem>
+                {departments.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         )}
 

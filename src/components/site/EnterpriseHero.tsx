@@ -80,7 +80,6 @@ export function EnterpriseHero() {
       <div className="enterprise-hero-inner">
         <div className="enterprise-hero-copy">
           <p className="enterprise-hero-eyebrow">
-            <span aria-hidden="true">/</span>
             {content.badge || (lang === "ar" ? "تكامل الأنظمة المؤسسية" : "Enterprise System Integration")}
           </p>
           <h1 id="enterprise-hero-title">

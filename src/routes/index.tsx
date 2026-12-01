@@ -617,7 +617,7 @@ function Home() {
       <FeaturedProducts />
 
       {/* Why Choose Us */}
-      <Section className="bg-primary text-primary-foreground" eyebrow={whyTitle.badge} title={whyTitle.title} sub={whyTitle.subtitle}>
+      <Section className="bg-primary text-primary-foreground" subClassName="text-white" eyebrow={whyTitle.badge} title={whyTitle.title} sub={whyTitle.subtitle}>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
           {[1, 2, 3, 4].map((i, idx) => {
             const Icon = whyIcons[idx];

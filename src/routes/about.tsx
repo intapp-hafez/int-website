@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   Eye,
   Target,
@@ -50,6 +51,8 @@ import artboard39Logo from "@/assets/artboard-39.svg";
 import { AboutRichText, aboutPlainText } from "@/components/site/AboutRichText";
 import { AboutLogoWheel } from "@/components/site/AboutLogoWheel";
 import { useSectionTitle } from "@/lib/titles-store";
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
+import { CarouselDots } from "@/components/ui/carousel-dots";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -79,6 +82,7 @@ function AboutPage() {
   const certTitles = useSectionTitle("about.certifications");
   const teamTitles = useSectionTitle("about.team");
   const ctaTitles = useSectionTitle("about.cta");
+  const [teamApi, setTeamApi] = useState<CarouselApi>();
   const isAr = lang === "ar";
   const L = (b: { en: string; ar: string } | null | undefined, fallback = "") =>
     aboutPlainText(pickBi(b, isAr ? "ar" : "en", fallback));
@@ -721,42 +725,41 @@ function AboutPage() {
         {(() => {
           const validTeam = (content.team || []).filter((m) => Boolean(L(m.name)?.trim()));
           if (validTeam.length === 0) return null;
-          return (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 max-w-6xl mx-auto relative z-10">
-              {validTeam.map((m) => {
-                const dept = m.department?.en || m.department?.ar ? m.department : (departmentByKey[m.key] ?? { en: "Leadership", ar: "القيادة" });
-                const memberImg = m.image || teamImageByKey[m.key] || teamKarim;
-                return (
-                  <div
-                    key={m.key}
-                    className="group relative rounded-3xl border-2 border-[#E8722C] bg-card overflow-hidden shadow-[0_4px_24px_rgba(232,114,44,0.12)] hover:shadow-[0_12px_44px_rgba(232,114,44,0.24)] transition-all duration-500 hover:-translate-y-2 flex flex-col text-start"
-                  >
-                    {/* Live animated border beam on hover */}
-                    <div className="absolute inset-0 rounded-[inherit] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500 overflow-hidden z-20">
-                      <span className="absolute inset-[-100%] animate-[spin_4s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,transparent_0%,transparent_70%,#E8722C_85%,transparent_100%)] opacity-80" />
+
+          const renderTeamCard = (m: (typeof validTeam)[number]) => {
+            const dept = m.department?.en || m.department?.ar ? m.department : (departmentByKey[m.key] ?? { en: "Leadership", ar: "القيادة" });
+            const memberImg = m.image || teamImageByKey[m.key] || teamKarim;
+            return (
+              <div
+                key={m.key}
+                className="group relative h-full rounded-3xl border-2 border-[#E8722C] bg-card overflow-hidden shadow-[0_4px_24px_rgba(232,114,44,0.12)] hover:shadow-[0_12px_44px_rgba(232,114,44,0.24)] transition-all duration-500 hover:-translate-y-2 flex flex-col text-start"
+              >
+                {/* Live animated border beam on hover */}
+                <div className="absolute inset-0 rounded-[inherit] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500 overflow-hidden z-20">
+                  <span className="absolute inset-[-100%] animate-[spin_4s_linear_infinite] bg-[conic-gradient(from_90deg_at_50%_50%,transparent_0%,transparent_70%,#E8722C_85%,transparent_100%)] opacity-80" />
+                </div>
+
+                {/* Image Container */}
+                <div className="relative aspect-[4/4.5] w-[calc(100%-1.25rem)] mx-auto mt-2.5 overflow-hidden rounded-2xl bg-muted/40">
+                  <img
+                    src={memberImg}
+                    alt={L(m.name)}
+                    loading="lazy"
+                    width={512}
+                    height={512}
+                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-50 group-hover:opacity-30 transition-opacity duration-500" />
+
+                  {/* Floating Department Badge */}
+                  {Boolean(L(dept)?.trim()) && (
+                    <div className="absolute top-3 start-3">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-background/90 backdrop-blur-md border border-[#E8722C]/40 text-foreground shadow-sm">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#E8722C] animate-pulse" />
+                        {L(dept)}
+                      </span>
                     </div>
-
-                    {/* Image Container */}
-                    <div className="relative aspect-[4/4.5] w-[calc(100%-1.25rem)] mx-auto mt-2.5 overflow-hidden rounded-2xl bg-muted/40">
-                      <img
-                        src={memberImg}
-                        alt={L(m.name)}
-                        loading="lazy"
-                        width={512}
-                        height={512}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-out"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-50 group-hover:opacity-30 transition-opacity duration-500" />
-
-                      {/* Floating Department Badge */}
-                      {Boolean(L(dept)?.trim()) && (
-                        <div className="absolute top-3 start-3">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-background/90 backdrop-blur-md border border-[#E8722C]/40 text-foreground shadow-sm">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#E8722C] animate-pulse" />
-                            {L(dept)}
-                          </span>
-                        </div>
-                      )}
+                  )}
 
                   {/* Floating LinkedIn */}
                   {settings.social?.linkedin && (
@@ -800,10 +803,38 @@ function AboutPage() {
                 </div>
               </div>
             );
-          })}
-        </div>
-      );
-    })()}
+          };
+
+          return (
+            <>
+              {/* Mobile Slider */}
+              <div className="sm:hidden relative z-10">
+                <Carousel
+                  setApi={setTeamApi}
+                  opts={{ align: "start", loop: validTeam.length > 1, direction: isAr ? "rtl" : "ltr" }}
+                  className="w-full"
+                >
+                  <CarouselContent className="-ms-4">
+                    {validTeam.map((m) => (
+                      <CarouselItem key={m.key} className="basis-[86%] ps-4 py-2">
+                        {renderTeamCard(m)}
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                </Carousel>
+                <CarouselDots
+                  api={teamApi}
+                  label={isAr ? "التنقل بين أعضاء الفريق" : "Team member navigation"}
+                />
+              </div>
+
+              {/* Tablet & Desktop Grid */}
+              <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 max-w-6xl mx-auto relative z-10">
+                {validTeam.map(renderTeamCard)}
+              </div>
+            </>
+          );
+        })()}
   </Section>
       {/* 9. BOTTOM MASTER CALL-TO-ACTION */}
       <section aria-label={isAr ? "دعوة للتواصل" : "Call to action"} className="py-16 md:py-20">
