@@ -93,7 +93,7 @@ export const submitCartLead = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ id: string }> => {
     // Rate limit per IP (best-effort). Falls back to email when IP is missing.
     try {
-      const { getRequestHeader } = await import("@tanstack/react-start/server");
+      const { getRequestHeader } = await import("@/lib/start-shim");
       const ip =
         getRequestHeader("cf-connecting-ip") ||
         getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ||

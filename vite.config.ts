@@ -34,12 +34,11 @@ export default defineConfig({
     tsconfigPaths(),
   ],
   resolve: {
-    // Keep the legacy app helpers without intercepting the preview runner's
-    // real /client and /server entry points.
-    alias: [
-      { find: /^@tanstack\/react-start\/server$/, replacement: startShim },
-      { find: /^@tanstack\/react-start$/, replacement: startShim },
-    ],
+    // The bare entry keeps the legacy app helpers (createServerFn, useServerFn,
+    // createMiddleware). The /server subpath is deliberately NOT aliased: the
+    // preview runner's bootstrap needs the real Start server runtime, and the
+    // app's own server helpers import the shim by path instead.
+    alias: [{ find: /^@tanstack\/react-start$/, replacement: startShim }],
   },
   build: {
     rollupOptions: {

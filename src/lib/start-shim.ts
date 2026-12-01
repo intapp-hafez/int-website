@@ -37,6 +37,6 @@ export function getRequest() {
   return new Request("http://localhost");
 }
 
-export function getRequestHeader(name: string) {
+export function getRequestHeader(name: string): string | null {
   return null;
 }
