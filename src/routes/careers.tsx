@@ -7,8 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { MapPin, Briefcase, Loader2, CheckCircle2, Calendar, Users, DollarSign, Sparkles } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { ArrowDown, ArrowUpRight, CheckCircle2, ChevronDown, Loader2, MapPin, Briefcase, Calendar, Users, DollarSign, Sparkles, Search, SearchX, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { useSectionTitle } from "@/lib/titles-store";
@@ -70,6 +70,8 @@ function CareersPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<Job | null>(null);
+  const [query, setQuery] = useState("");
+  const [department, setDepartment] = useState("all");
 
   useEffect(() => {
     let mounted = true;
@@ -92,39 +94,145 @@ function CareersPage() {
     return () => { mounted = false; };
   }, []);
 
+  const departments = useMemo(() => {
+    const items = new Map<string, string>();
+    jobs.forEach((job) => {
+      const value = job.department_en || job.department_ar;
+      const label = ar ? job.department_ar || job.department_en : job.department_en;
+      if (value && label) items.set(value, label);
+    });
+    return Array.from(items, ([value, label]) => ({ value, label }));
+  }, [jobs, ar]);
+
+  const filteredJobs = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    return jobs.filter((job) => {
+      const departmentValue = job.department_en || job.department_ar;
+      if (department !== "all" && departmentValue !== department) return false;
+      if (!needle) return true;
+      const searchable = [
+        job.title_en, job.title_ar, job.location_en, job.location_ar,
+        job.department_en, job.department_ar, ...(job.skills ?? []),
+      ].join(" ").toLocaleLowerCase();
+      return searchable.includes(needle);
+    });
+  }, [jobs, query, department]);
+
+  const locationCount = useMemo(() => new Set(jobs.map((job) => ar ? job.location_ar || job.location_en : job.location_en).filter(Boolean)).size, [jobs, ar]);
+  const hasFilters = query.trim().length > 0 || department !== "all";
+  const clearFilters = () => { setQuery(""); setDepartment("all"); };
+
   return (
-    <div>
-      <section className="gradient-surface relative overflow-hidden">
-        <div className="absolute inset-0 grid-bg opacity-50" />
-        <div className="container mx-auto px-4 lg:px-8 py-24 relative z-10">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
+    <div className="bg-background">
+      <section className="gradient-surface relative overflow-hidden border-b border-border/70">
+        <div className="absolute inset-0 grid-bg opacity-40" aria-hidden="true" />
+        <div className="container relative z-10 mx-auto px-4 py-8 sm:py-12 lg:px-8 lg:py-20">
+          <div className="grid items-center gap-7 md:grid-cols-2 md:gap-12">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-widest text-accent mb-4">{sectionTitle.badge || (ar ? "الوظائف" : "Careers")}</div>
-              <h1 className="text-4xl md:text-6xl font-bold mb-4">{sectionTitle.title || (ar ? "ابنِ ما له معنى." : "Build what matters.")}</h1>
-              <p className="text-lg text-muted-foreground max-w-xl">
+              <div className="mb-4 inline-flex items-center rounded-full border border-accent/20 bg-accent/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+                {sectionTitle.badge || (ar ? "الوظائف" : "Careers")}
+              </div>
+              <h1 className="max-w-xl text-[2rem] font-bold leading-[1.12] sm:text-5xl lg:text-6xl">
+                {sectionTitle.title || (ar ? "ابنِ ما له معنى." : "Build what matters.")}
+              </h1>
+              <p className="mt-4 max-w-xl text-[15px] leading-7 text-muted-foreground sm:text-lg">
                 {sectionTitle.subtitle || (ar ? "انضم إلى فريق من المهندسين المعتمدين الذين يقدمون أنظمة معقدة لأكثر مؤسسات المنطقة تطلباً." : "Join a team of certified engineers delivering complex systems for the region's most demanding enterprises.")}
               </p>
+              <Button asChild size="lg" className="mt-5 h-12 w-full rounded-xl bg-accent px-5 text-accent-foreground shadow-sm hover:bg-accent/90 sm:w-auto">
+                <a href="#open-roles">
+                  {ar ? "استكشف الوظائف المتاحة" : "Explore open roles"}
+                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </Button>
+              {!loading && jobs.length > 0 && (
+                <dl className="mt-6 grid max-w-sm grid-cols-2 gap-3">
+                  <div className="rounded-xl border bg-card/80 px-4 py-3 shadow-sm">
+                    <dt className="text-xs text-muted-foreground">{ar ? "وظائف متاحة" : "Open roles"}</dt>
+                    <dd className="mt-1 text-2xl font-bold text-foreground">{jobs.length}</dd>
+                  </div>
+                  <div className="rounded-xl border bg-card/80 px-4 py-3 shadow-sm">
+                    <dt className="text-xs text-muted-foreground">{ar ? "مواقع العمل" : "Work locations"}</dt>
+                    <dd className="mt-1 text-2xl font-bold text-foreground">{locationCount}</dd>
+                  </div>
+                </dl>
+              )}
             </div>
-            <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 aspect-video md:aspect-auto md:h-full min-h-[300px]">
-              <img 
-                src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=2070&auto=format&fit=crop" 
-                alt={ar ? "فريق العمل" : "Our team"} 
-                className="absolute inset-0 w-full h-full object-cover" 
+            <div className="relative aspect-[16/8] min-h-0 overflow-hidden rounded-2xl border border-border/70 shadow-lg sm:aspect-video md:aspect-auto md:h-full md:min-h-[360px]">
+              <img
+                src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=2070&auto=format&fit=crop"
+                alt={ar ? "فريق العمل" : "Our team"}
+                className="absolute inset-0 h-full w-full object-cover"
               />
+              <div className="absolute inset-x-0 bottom-0 bg-primary/85 p-3 text-primary-foreground backdrop-blur-sm sm:p-4">
+                <p className="text-sm font-medium">{ar ? "خبرة حقيقية. عمل جماعي. أثر يدوم." : "Real expertise. Shared purpose. Lasting impact."}</p>
+              </div>
             </div>
           </div>
         </div>
       </section>
-      <Section>
+
+      <Section id="open-roles" className="py-8 sm:py-12 md:py-16">
+        <div className="mb-5 flex items-end justify-between gap-4 sm:mb-7">
+          <div>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">{ar ? "فرصك القادمة" : "Your next opportunity"}</p>
+            <h2 className="text-2xl font-bold sm:text-3xl">{ar ? "ابحث عن دورك المناسب" : "Find your next role"}</h2>
+          </div>
+          {!loading && jobs.length > 0 && (
+            <span className="shrink-0 rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground" aria-live="polite">
+              {filteredJobs.length} {ar ? "وظائف" : filteredJobs.length === 1 ? "role" : "roles"}
+            </span>
+          )}
+        </div>
+
+        {!loading && jobs.length > 0 && (
+          <div className="mb-5 space-y-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={ar ? "ابحث بالمسمى الوظيفي أو المهارة أو الموقع" : "Search by role, skill, or location"}
+                aria-label={ar ? "البحث في الوظائف" : "Search open roles"}
+                className="h-12 rounded-xl bg-card ps-11 pe-11 text-sm shadow-sm"
+              />
+              {query && (
+                <button type="button" onClick={() => setQuery("")} aria-label={ar ? "مسح البحث" : "Clear search"} className="absolute end-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" aria-label={ar ? "تصفية حسب القسم" : "Filter by department"}>
+              <button type="button" onClick={() => setDepartment("all")} aria-pressed={department === "all"} className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-medium ${department === "all" ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:border-accent/40 hover:text-foreground"}`}>
+                {ar ? "كل الأقسام" : "All departments"}
+              </button>
+              {departments.map((item) => (
+                <button key={item.value} type="button" onClick={() => setDepartment(item.value)} aria-pressed={department === item.value} className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-medium ${department === item.value ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:border-accent/40 hover:text-foreground"}`}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {loading ? (
-          <div className="text-center py-12 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin inline" /></div>
+          <div className="grid gap-3" role="status" aria-label={ar ? "جارٍ تحميل الوظائف" : "Loading open roles"}>
+            {[0, 1, 2].map((item) => <div key={item} className="h-64 animate-pulse rounded-2xl border bg-muted/60" />)}
+          </div>
         ) : jobs.length === 0 ? (
-          <div className="text-center py-16 text-muted-foreground">
+          <div className="rounded-2xl border border-dashed px-5 py-16 text-center text-muted-foreground">
             {ar ? "لا توجد وظائف مفتوحة حالياً. تابعنا قريباً." : "No open positions right now. Check back soon."}
           </div>
+        ) : filteredJobs.length === 0 ? (
+          <div className="rounded-2xl border border-dashed bg-muted/20 px-5 py-12 text-center">
+            <SearchX className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
+            <h3 className="mt-4 text-lg font-semibold">{ar ? "لا توجد نتائج مطابقة" : "No matching roles"}</h3>
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted-foreground">{ar ? "جرّب عبارة بحث أخرى أو اعرض جميع الأقسام." : "Try a different keyword or browse all departments."}</p>
+            {hasFilters && <Button variant="outline" onClick={clearFilters} className="mt-5 h-11 rounded-xl">{ar ? "مسح عوامل التصفية" : "Clear filters"}</Button>}
+          </div>
         ) : (
-          <div className="grid gap-4">
-            {jobs.map(j => <JobCard key={j.id} job={j} ar={ar} onApply={() => setActive(j)} />)}
+          <div className="grid gap-3 sm:gap-4">
+            {filteredJobs.map((job) => <JobCard key={job.id} job={job} ar={ar} onApply={() => setActive(job)} />)}
           </div>
         )}
       </Section>
@@ -143,39 +251,61 @@ function JobCard({ job: j, ar, onApply }: { job: Job; ar: boolean; onApply: () =
   const req = ar ? j.requirements_ar || j.requirements_en : j.requirements_en;
   const nice = ar ? j.nice_to_have_ar || j.nice_to_have_en : j.nice_to_have_en;
   const ben = ar ? j.benefits_ar || j.benefits_en : j.benefits_en;
+  const skills = Array.isArray(j.skills) ? j.skills : [];
+  const detailsId = `job-details-${j.id}`;
   const salary = j.salary_min || j.salary_max
     ? `${j.salary_min ?? "?"}–${j.salary_max ?? "?"} ${j.salary_currency}`
     : null;
 
   return (
-    <div className="p-6 rounded-2xl border bg-card hover:border-accent transition-colors">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex-1">
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <h3 className="font-semibold text-lg">{title}</h3>
-            <span className="text-xs px-2 py-0.5 rounded bg-accent/10 text-accent">{LEVEL_LABEL[j.experience_level]?.[ar ? "ar" : "en"]}</span>
-            {dept && <span className="text-xs px-2 py-0.5 rounded bg-muted">{dept}</span>}
+    <article className="overflow-hidden rounded-2xl border bg-card shadow-sm transition-[border-color,box-shadow] hover:border-accent/40 hover:shadow-md">
+      <div className="p-4 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            {dept && <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">{dept}</p>}
+            <h3 className="text-lg font-semibold leading-snug sm:text-xl">{title}</h3>
           </div>
-          <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
-            {loc && <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" />{loc}</span>}
-            <span className="inline-flex items-center gap-1.5"><Briefcase className="h-3.5 w-3.5" />{TYPE_LABEL[j.employment_type]?.[ar ? "ar" : "en"]} · {REMOTE_LABEL[j.remote_policy]?.[ar ? "ar" : "en"]}</span>
-            {j.min_years_experience > 0 && <span className="inline-flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" />{j.min_years_experience}+ {ar ? "سنوات" : "yrs"}</span>}
-            {j.openings > 1 && <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" />{j.openings} {ar ? "شواغر" : "openings"}</span>}
-            {salary && <span className="inline-flex items-center gap-1.5"><DollarSign className="h-3.5 w-3.5" />{salary}</span>}
-            {j.deadline && <span className="inline-flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />{ar ? "ينتهي" : "Closes"} {j.deadline}</span>}
-          </div>
+          <span className="shrink-0 rounded-full bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent">{LEVEL_LABEL[j.experience_level]?.[ar ? "ar" : "en"]}</span>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setOpen(o => !o)}>{open ? (ar ? "إخفاء" : "Hide") : (ar ? "التفاصيل" : "Details")}</Button>
-          <Button size="sm" onClick={onApply}>{ar ? "تقديم" : "Apply"}</Button>
+
+        <div className="mt-4 grid gap-2.5 text-sm text-muted-foreground sm:grid-cols-2">
+          {loc && <span className="flex items-center gap-2"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-muted"><MapPin className="h-3.5 w-3.5 text-accent" aria-hidden="true" /></span>{loc}</span>}
+          <span className="flex items-center gap-2"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-muted"><Briefcase className="h-3.5 w-3.5 text-accent" aria-hidden="true" /></span>{TYPE_LABEL[j.employment_type]?.[ar ? "ar" : "en"]} · {REMOTE_LABEL[j.remote_policy]?.[ar ? "ar" : "en"]}</span>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          {j.min_years_experience > 0 && <span className="inline-flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{j.min_years_experience}+ {ar ? "سنوات خبرة" : "years' experience"}</span>}
+          {j.openings > 1 && <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" aria-hidden="true" />{j.openings} {ar ? "شواغر" : "openings"}</span>}
+          {salary && <span className="inline-flex items-center gap-1.5"><DollarSign className="h-3.5 w-3.5" aria-hidden="true" /><span dir="ltr">{salary}</span></span>}
+          {j.deadline && <span className="inline-flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" aria-hidden="true" />{ar ? "آخر موعد" : "Closes"} <span dir="ltr">{j.deadline}</span></span>}
+        </div>
+
+        {!open && desc && <p className="mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">{desc}</p>}
+        {!open && skills.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {skills.slice(0, 3).map((skill) => <span key={skill} className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">{skill}</span>)}
+            {skills.length > 3 && <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">+{skills.length - 3}</span>}
+          </div>
+        )}
+
+        <div className="mt-5 grid grid-cols-[0.9fr_1.1fr] gap-2.5 sm:ms-auto sm:max-w-xs">
+          <Button variant="outline" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls={detailsId} className="h-11 rounded-xl">
+            {open ? (ar ? "إخفاء التفاصيل" : "Hide details") : (ar ? "عرض التفاصيل" : "View details")}
+            <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+          </Button>
+          <Button onClick={onApply} className="h-11 rounded-xl bg-accent text-accent-foreground hover:bg-accent/90">
+            {ar ? "قدّم الآن" : "Apply now"}
+            <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+          </Button>
         </div>
       </div>
+
       {open && (
-        <div className="mt-5 pt-5 border-t grid gap-4 text-sm">
-          {desc && <p className="text-muted-foreground whitespace-pre-line">{desc}</p>}
-          {j.skills.length > 0 && (
+        <div id={detailsId} className="grid animate-in gap-5 border-t bg-muted/20 p-4 text-sm fade-in slide-in-from-top-2 sm:p-6">
+          {desc && <p className="whitespace-pre-line leading-6 text-muted-foreground">{desc}</p>}
+          {skills.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {j.skills.map(s => <span key={s} className="text-xs px-2 py-0.5 rounded-full border bg-muted/40">{s}</span>)}
+              {skills.map((skill) => <span key={skill} className="rounded-full border bg-card px-2.5 py-1 text-xs">{skill}</span>)}
             </div>
           )}
           {resp && <Bulleted title={ar ? "المسؤوليات" : "Responsibilities"} text={resp} />}
@@ -184,7 +314,7 @@ function JobCard({ job: j, ar, onApply }: { job: Job; ar: boolean; onApply: () =
           {ben && <Bulleted title={ar ? "المزايا" : "Benefits"} text={ben} />}
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
@@ -414,9 +544,10 @@ ${d.cover_letter}
 
   return (
     <Dialog open={!!job} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{done ? (ar ? "تم استلام طلبك" : "Application received") : (ar ? `التقديم على: ${job ? (job.title_ar || job.title_en) : ""}` : `Apply: ${job?.title_en ?? ""}`)}</DialogTitle>
+      <DialogContent className="bottom-0 left-0 top-auto max-h-[92dvh] max-w-none translate-x-0 translate-y-0 gap-5 overflow-y-auto rounded-t-3xl border-x-0 border-b-0 p-4 pb-0 sm:bottom-auto sm:left-[50%] sm:top-[50%] sm:max-w-4xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-2xl sm:border sm:p-6 sm:pb-6">
+        <DialogHeader className="pe-9 text-start">
+          <DialogTitle className="text-xl leading-7">{done ? (ar ? "تم استلام طلبك" : "Application received") : (ar ? `التقديم على: ${job ? (job.title_ar || job.title_en) : ""}` : `Apply: ${job?.title_en ?? ""}`)}</DialogTitle>
+          {!done && <DialogDescription className="leading-6">{ar ? "أكمل بياناتك أدناه. الحقول المميزة بعلامة * مطلوبة." : "Complete your details below. Fields marked * are required."}</DialogDescription>}
         </DialogHeader>
         {done ? (
           <div className="text-center py-6 space-y-3">
@@ -547,9 +678,9 @@ ${d.cover_letter}
               <span>{ar ? "أوافق على معالجة بياناتي الشخصية لأغراض التوظيف وفقاً لسياسة الخصوصية." : "I consent to my personal data being processed for recruitment purposes per the privacy policy."}</span>
             </label>
 
-            <DialogFooter>
-              <Button variant="outline" onClick={onClose}>{ar ? "إلغاء" : "Cancel"}</Button>
-              <Button onClick={submit} disabled={submitting}>{submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (ar ? "إرسال الطلب" : "Submit application")}</Button>
+            <DialogFooter className="sticky bottom-0 -mx-4 mt-2 grid grid-cols-[0.8fr_1.2fr] gap-2 border-t bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:mx-0 sm:flex sm:justify-end sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0">
+              <Button variant="outline" onClick={onClose} className="h-12 w-full rounded-xl sm:w-auto">{ar ? "إلغاء" : "Cancel"}</Button>
+              <Button onClick={submit} disabled={submitting} className="h-12 w-full rounded-xl bg-accent text-accent-foreground hover:bg-accent/90 sm:w-auto">{submitting ? <><Loader2 className="h-4 w-4 animate-spin" />{ar ? "جارٍ الإرسال..." : "Submitting..."}</> : (ar ? "إرسال الطلب" : "Submit application")}</Button>
             </DialogFooter>
           </div>
         )}
@@ -560,12 +691,12 @@ ${d.cover_letter}
 
 function Fieldset({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-3">
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b pb-1.5">{title}</div>
-      <div className="space-y-3">{children}</div>
-    </div>
+    <section className="space-y-4 rounded-2xl border bg-muted/20 p-3.5 sm:p-5">
+      <h3 className="border-b pb-3 text-sm font-semibold text-foreground">{title}</h3>
+      <div className="space-y-4">{children}</div>
+    </section>
   );
 }
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div><Label className="mb-1.5 block">{label}</Label>{children}</div>;
+  return <div className="min-w-0 [&_button[role=combobox]]:h-11 [&_button[role=combobox]]:rounded-xl [&_input]:h-11 [&_input]:rounded-xl [&_textarea]:rounded-xl"><Label className="mb-2 block text-xs font-medium">{label}</Label>{children}</div>;
 }

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Redesign Careers for mobile with compact hero, job search/filtering, accessible cards, and a thumb-friendly application dialog.
+
 - [x] Match the homepage hero to the supplied reference while keeping the previous hero hidden and intact.
 
 - [x] Add homepage testimonial form; real pending submissions save successfully and remain hidden from public reads.
