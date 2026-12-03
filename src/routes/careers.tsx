@@ -16,16 +16,19 @@ import { mockJobs } from "@/data/careers-mock";
 import { toast } from "sonner";
 import { z } from "zod";
 import { sendApplicationConfirmation, sendApplicationSms } from "@/lib/career-track.functions";
+import { AboutRichText, aboutPlainText } from "@/components/site/AboutRichText";
 
 export const Route = createFileRoute("/careers")({
-  head: () => ({ meta: [
-    { title: "Careers — Integrated Technics" },
-    { name: "description", content: "Join a team of certified engineers building mission-critical systems across the region." },
-    { property: "og:title", content: "Careers at Integrated Technics" },
-    { property: "og:description", content: "Open engineering roles in security, ICT, AV and data center integration. Apply online." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-  ]}),
+  head: () => ({
+    meta: [
+      { title: "Careers — Integrated Technics" },
+      { name: "description", content: "Join a team of certified engineers building mission-critical systems across the region." },
+      { property: "og:title", content: "Careers at Integrated Technics" },
+      { property: "og:description", content: "Open engineering roles in security, ICT, AV and data center integration. Apply online." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ]
+  }),
   component: CareersPage,
 });
 
@@ -286,7 +289,7 @@ function JobCard({ job: j, ar, onApply }: { job: Job; ar: boolean; onApply: () =
           {j.deadline && <span className="inline-flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" aria-hidden="true" />{ar ? "آخر موعد" : "Closes"} <span dir="ltr">{j.deadline}</span></span>}
         </div>
 
-        {!open && desc && <p className="mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">{desc}</p>}
+        {!open && desc && <p className="mt-4 line-clamp-2 text-sm leading-6 text-muted-foreground">{aboutPlainText(desc)}</p>}
         {!open && skills.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {skills.slice(0, 3).map((skill) => <span key={skill} className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">{skill}</span>)}
@@ -308,10 +311,18 @@ function JobCard({ job: j, ar, onApply }: { job: Job; ar: boolean; onApply: () =
 
       {open && (
         <div id={detailsId} className="grid animate-in gap-5 border-t bg-muted/20 p-4 text-sm fade-in slide-in-from-top-2 sm:p-6">
-          {desc && <p className="whitespace-pre-line leading-6 text-muted-foreground">{desc}</p>}
+          {desc && <AboutRichText value={desc} className="leading-6 text-muted-foreground [&_p]:mb-2" />}
           {skills.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {skills.map((skill) => <span key={skill} className="rounded-full border bg-card px-2.5 py-1 text-xs">{skill}</span>)}
+            <div>
+              <div className="font-semibold mb-2">{ar ? "المهارات" : "Skills"}</div>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs sm:text-sm text-muted-foreground">
+                {skills.map((skill) => (
+                  <li key={skill} className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-accent mt-0.5" aria-hidden="true" />
+                    <span>{skill}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           {resp && <Bulleted title={ar ? "المسؤوليات" : "Responsibilities"} text={resp} />}
@@ -325,13 +336,18 @@ function JobCard({ job: j, ar, onApply }: { job: Job; ar: boolean; onApply: () =
 }
 
 function Bulleted({ title, text }: { title: string; text: string }) {
+  const isHtml = /<[a-z][\s\S]*>/i.test(text);
   const items = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   return (
     <div>
       <div className="font-semibold mb-1.5">{title}</div>
-      <ul className="list-disc ps-5 space-y-1 text-muted-foreground">
-        {items.map((it, i) => <li key={i}>{it.replace(/^[-•]\s*/, "")}</li>)}
-      </ul>
+      {isHtml ? (
+        <AboutRichText value={text} className="text-muted-foreground [&_ul]:my-1 [&_ol]:my-1 [&_p]:mb-2" />
+      ) : (
+        <ul className="list-disc ps-5 space-y-1 text-muted-foreground">
+          {items.map((it, i) => <li key={i}>{it.replace(/^[-•]\s*/, "")}</li>)}
+        </ul>
+      )}
     </div>
   );
 }
@@ -340,9 +356,9 @@ const applySchema = z.object({
   full_name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(255),
   phone: z.string().trim().regex(/^[0-9+\s\-()]{7,20}$/, "Invalid phone"),
-  nationality: z.string().trim().min(2).max(80),
-  country: z.string().trim().min(2).max(80),
-  city: z.string().trim().min(2).max(80),
+  nationality: z.string().trim().max(80).optional().default(""),
+  country: z.string().trim().max(80).optional().default(""),
+  city: z.string().trim().max(80).optional().default(""),
   gender: z.string().trim().min(2).max(20),
   current_title: z.string().trim().max(120).optional().default(""),
   current_company: z.string().trim().max(120).optional().default(""),
@@ -454,8 +470,8 @@ function ApplyDialog({ job, onClose, ar }: { job: Job | null; onClose: () => voi
       return;
     }
     const allowedMime = [
-      "application/pdf", 
-      "application/msword", 
+      "application/pdf",
+      "application/msword",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     ];
     const ext = file.name.split('.').pop()?.toLowerCase() || '';
@@ -465,7 +481,7 @@ function ApplyDialog({ job, onClose, ar }: { job: Job | null; onClose: () => voi
       return;
     }
     setResumeFile(file);
-    update("resume_url", ""); 
+    update("resume_url", "");
   };
 
   const submit = async () => {
@@ -480,7 +496,7 @@ function ApplyDialog({ job, onClose, ar }: { job: Job | null; onClose: () => voi
       return;
     }
     setSubmitting(true);
-    
+
     let uploadedUrl = form.resume_url;
     if (resumeFile) {
       const rawExt = resumeFile.name.split('.').pop() || "pdf";
@@ -507,7 +523,7 @@ function ApplyDialog({ job, onClose, ar }: { job: Job | null; onClose: () => voi
     }
     const extraInfo = `
 [Additional Info]
-Location: ${d.city}, ${d.country} | Nationality: ${d.nationality} | Gender: ${d.gender}
+Location: ${[d.city, d.country].filter(Boolean).join(", ") || "-"} | Nationality: ${d.nationality || "-"} | Gender: ${d.gender}
 Current: ${d.current_title} at ${d.current_company} | Exp: ${d.years_experience}y
 Education: ${d.highest_education} (${d.university})
 Salary: ${d.expected_salary} ${d.salary_currency} | Notice: ${d.notice_period_days}d | Start: ${d.earliest_start_date || "-"}
@@ -579,7 +595,7 @@ ${d.cover_letter}
                 <Field label={ar ? "الهاتف *" : "Phone *"}><Input dir="ltr" value={form.phone} onChange={e => update("phone", e.target.value)} /></Field>
               </div>
               <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3">
-                <Field label={ar ? "الجنسية *" : "Nationality *"}>
+                <Field label={ar ? "الجنسية" : "Nationality"}>
                   <Select value={form.nationality} onValueChange={v => update("nationality", v)}>
                     <SelectTrigger><SelectValue placeholder={ar ? "اختر..." : "Select..."} /></SelectTrigger>
                     <SelectContent>
@@ -587,7 +603,7 @@ ${d.cover_letter}
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field label={ar ? "الدولة *" : "Country *"}>
+                <Field label={ar ? "الدولة" : "Country"}>
                   <Select value={form.country} onValueChange={v => { update("country", v); update("city", ""); }}>
                     <SelectTrigger><SelectValue placeholder={ar ? "اختر..." : "Select..."} /></SelectTrigger>
                     <SelectContent>
@@ -595,7 +611,7 @@ ${d.cover_letter}
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field label={ar ? "المدينة *" : "City *"}>
+                <Field label={ar ? "المدينة" : "City"}>
                   {countries.length > 0 ? (
                     <Select value={form.city} onValueChange={v => update("city", v)}>
                       <SelectTrigger><SelectValue placeholder={ar ? "اختر..." : "Select..."} /></SelectTrigger>
@@ -622,7 +638,7 @@ ${d.cover_letter}
               <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3">
                 <Field label={ar ? "المسمى الوظيفي الحالي" : "Current job title"}><Input value={form.current_title} onChange={e => update("current_title", e.target.value)} /></Field>
                 <Field label={ar ? "الشركة الحالية" : "Current company"}><Input value={form.current_company} onChange={e => update("current_company", e.target.value)} /></Field>
-                <Field label={ar ? "سنوات الخبرة *" : "Years of experience *"}><Input type="number" min={0} max={60} value={form.years_experience} onChange={e => update("years_experience", Number(e.target.value)||0)} /></Field>
+                <Field label={ar ? "سنوات الخبرة *" : "Years of experience *"}><Input type="number" min={0} max={60} value={form.years_experience} onChange={e => update("years_experience", Number(e.target.value) || 0)} /></Field>
                 <Field label={ar ? "مدة الإشعار (أيام)" : "Notice period (days)"}><Input type="number" min={0} value={form.notice_period_days ?? ""} onChange={e => update("notice_period_days", e.target.value ? Number(e.target.value) : null)} /></Field>
               </div>
             </Fieldset>

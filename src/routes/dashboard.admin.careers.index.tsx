@@ -313,7 +313,7 @@ function JobsAdmin() {
         )}
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[95vw] max-w-5xl sm:max-w-5xl max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{e && "id" in e && e.id ? "Edit job" : "New job"}</DialogTitle></DialogHeader>
           {e && (
             <div className="grid gap-4">
@@ -332,12 +332,12 @@ function JobsAdmin() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid sm:grid-cols-2 gap-3">
+              <div className="grid sm:grid-cols-3 gap-3">
                 <div><Label>Title (EN) *</Label><Input value={e.title_en} onChange={ev => setEditing({ ...e, title_en: ev.target.value })} /></div>
-                <div><Label>Title (AR) *</Label><Input dir="rtl" value={e.title_ar} onChange={ev => setEditing({ ...e, title_ar: ev.target.value })} /></div>
                 <div><Label>Department (EN) *</Label><Input value={e.department_en} onChange={ev => setEditing({ ...e, department_en: ev.target.value })} /></div>
-                <div><Label>Department (AR) *</Label><Input dir="rtl" value={e.department_ar} onChange={ev => setEditing({ ...e, department_ar: ev.target.value })} /></div>
                 <div><Label>Location (EN)</Label><Input value={e.location_en} onChange={ev => setEditing({ ...e, location_en: ev.target.value })} /></div>
+                <div><Label>Title (AR) *</Label><Input dir="rtl" value={e.title_ar} onChange={ev => setEditing({ ...e, title_ar: ev.target.value })} /></div>
+                <div><Label>Department (AR) *</Label><Input dir="rtl" value={e.department_ar} onChange={ev => setEditing({ ...e, department_ar: ev.target.value })} /></div>
                 <div><Label>Location (AR)</Label><Input dir="rtl" value={e.location_ar} onChange={ev => setEditing({ ...e, location_ar: ev.target.value })} /></div>
               </div>
 

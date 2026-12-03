@@ -30,13 +30,6 @@ export function Footer() {
           <p className="text-sm opacity-90 leading-relaxed max-w-sm">
             {(settings.bio?.[lang] || settings.bio?.en) ?? footerTitle.subtitle ?? t("footer.tagline")}
           </p>
-          <div className="flex gap-2.5 mt-4">
-            {socials.map(({ Icon, href, label }) => (
-              <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="h-9 w-9 rounded-md border border-primary-foreground/20 flex items-center justify-center hover:bg-accent hover:border-accent transition-colors">
-                <Icon className="h-4 w-4" />
-              </a>
-            ))}
-          </div>
         </div>
         {show("about") || show("services") || show("solutions") || show("projects") || show("products") ? (
           <div>
@@ -69,6 +62,15 @@ export function Footer() {
             <li className="group flex items-center gap-2 hover:text-accent transition-colors duration-300"><Phone className="h-4 w-4 shrink-0 group-hover:text-accent transition-colors duration-300" /><a href={`tel:${settings.phone.replace(/\s+/g,"")}`} dir="ltr" className="hover:text-accent transition-colors duration-300">{settings.phone}</a></li>
             <li className="group flex items-center gap-2 hover:text-accent transition-colors duration-300"><Mail className="h-4 w-4 shrink-0 group-hover:text-accent transition-colors duration-300" /><a href={`mailto:${settings.email}`} className="hover:text-accent whitespace-nowrap transition-colors duration-300">{settings.email}</a></li>
           </ul>
+          {socials.length > 0 && (
+            <div className="flex gap-2.5 mt-4">
+              {socials.map(({ Icon, href, label }) => (
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="h-9 w-9 rounded-md border border-primary-foreground/20 flex items-center justify-center hover:bg-accent hover:border-accent transition-colors">
+                  <Icon className="h-4 w-4" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
       <div className="border-t border-primary-foreground/10">
